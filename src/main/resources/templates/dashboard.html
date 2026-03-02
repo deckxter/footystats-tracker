@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>FootyStats Tracker — Today's Matches</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        nav { margin-bottom: 2rem; }
+        nav a { margin-right: 1rem; text-decoration: none; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #ddd; }
+        .tracked { background-color: #fff3cd; }
+        .status-complete { color: green; }
+        .status-incomplete { color: #888; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/track">Track Teams</a>
+        <a href="/alerts">Alerts</a>
+    </nav>
+
+    <h1>Today's Matches</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Kickoff (UTC)</th>
+                <th>Home</th>
+                <th>Score</th>
+                <th>Away</th>
+                <th>League</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="match : ${matches}"
+                th:classappend="${trackedNames.contains(match.homeTeam.toLowerCase()) or trackedNames.contains(match.awayTeam.toLowerCase())} ? 'tracked'">
+                <td th:text="${#temporals.format(match.kickoffUtc, 'HH:mm')}">20:00</td>
+                <td th:text="${match.homeTeam}">Home</td>
+                <td>
+                    <span th:if="${match.homeGoals != null}"
+                          th:text="${match.homeGoals + ' - ' + match.awayGoals}">0 - 0</span>
+                    <span th:unless="${match.homeGoals != null}">—</span>
+                </td>
+                <td th:text="${match.awayTeam}">Away</td>
+                <td th:text="${match.leagueName}">League</td>
+                <td>
+                    <span th:class="'status-' + ${match.status}" th:text="${match.status}">incomplete</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(matches)}">
+                <td colspan="6">No matches today. The worker fetches data every 30 minutes.</td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>

@@ -1,0 +1,16 @@
+spring:
+  thymeleaf:
+    cache: false
+
+# Local dev: set your bot token here or via env var
+telegram:
+  bot-token: ${TELEGRAM_BOT_TOKEN:}
+
+# Scheduler — runs MatchFetchJob every 30 minutes (disabled on Heroku via default "-")
+scheduler:
+  fetch-cron: "0 */10 * * * *"
+
+logging:
+  level:
+    com.tracker: DEBUG
+    org.apache.kafka: WARN

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>FootyStats Tracker — Track Teams</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        nav { margin-bottom: 2rem; }
+        nav a { margin-right: 1rem; text-decoration: none; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+        th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #ddd; }
+        form { margin-top: 1rem; }
+        input[type="text"] { padding: 0.4rem; width: 300px; }
+        button { padding: 0.4rem 1rem; cursor: pointer; }
+        .btn-delete { background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/track">Track Teams</a>
+        <a href="/alerts">Alerts</a>
+    </nav>
+
+    <h1>Tracked Teams</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Team</th>
+                <th>Added</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="team : ${teams}">
+                <td th:text="${team.teamName}">Team Name</td>
+                <td th:text="${team.createdAt}">2026-01-01</td>
+                <td>
+                    <button class="btn-delete" th:data-id="${team.id}"
+                            onclick="deleteTeam(this.dataset.id)">Remove</button>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(teams)}">
+                <td colspan="3">No teams tracked yet.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Add Team</h2>
+    <form id="addTeamForm">
+        <input type="text" id="teamName" placeholder="Team name (e.g., Real Madrid)" required>
+        <button type="submit">Track</button>
+    </form>
+
+    <script>
+        document.getElementById('addTeamForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamName = document.getElementById('teamName').value;
+            await fetch('/api/teams/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ teamName })
+            });
+            location.reload();
+        });
+
+        async function deleteTeam(id) {
+            await fetch('/api/teams/track/' + id, { method: 'DELETE' });
+            location.reload();
+        }
+    </script>
+</body>
+</html>

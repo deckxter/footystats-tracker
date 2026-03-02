@@ -1,0 +1,4 @@
+# Worker dyno — no web server
+spring:
+  main:
+    web-application-type: none

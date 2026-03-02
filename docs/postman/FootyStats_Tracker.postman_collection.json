@@ -1,0 +1,229 @@
+{
+  "info": {
+    "name": "FootyStats Tracker",
+    "description": "# FootyStats Tracker API\n\nREST API for the FootyStats Tracker application — track football teams, view today's matches, and subscribe to match-day alerts via Telegram or Email.\n\n## Getting started\n\n1. Import this collection **and** the companion environment file (`FootyStats_Tracker.postman_environment.json`).\n2. Select the **FootyStats Tracker - Local** environment.\n3. Make sure the app is running on `http://localhost:8080` (or update the `baseUrl` variable).\n\n## Workflow\n\nThe recommended order to test the full flow:\n\n1. **Track a team** — `POST /api/teams/track` (auto-saves `teamId`)\n2. **Subscribe to alerts** — `POST /api/alerts/subscribe` (uses `teamId`, auto-saves `subscriptionId`)\n3. **List today's matches** — `GET /api/matches/today`\n4. Clean up with the DELETE endpoints when done.\n\n## Environment variables\n\n| Variable | Description |\n|---|---|\n| `baseUrl` | App base URL (default `http://localhost:8080`) |\n| `teamId` | Auto-set by \"Track a team\" |\n| `matchId` | Set manually or pick from \"Get today's matches\" |\n| `subscriptionId` | Auto-set by \"Subscribe to alerts\" |",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "description": "Fallback if no environment is selected"
+    }
+  ],
+  "item": [
+    {
+      "name": "Matches",
+      "description": "Endpoints to retrieve football match data.\n\nMatch data is fetched from the FootyStats API and cached locally. Today's matches are refreshed every 15 minutes.",
+      "item": [
+        {
+          "name": "Get today's matches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/today",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "matches", "today"]
+            },
+            "description": "## Get today's matches\n\nReturns all football matches scheduled for today. Results are cached for 15 minutes.\n\n### Response `200 OK`\n\nReturns a JSON array of match objects (may be empty if no matches today).\n\n```json\n[\n  {\n    \"id\": 42,\n    \"fsMatchId\": 123456,\n    \"homeTeam\": \"Arsenal\",\n    \"awayTeam\": \"Chelsea\",\n    \"homeGoals\": 2,\n    \"awayGoals\": 1,\n    \"status\": \"complete\",\n    \"kickoffUtc\": \"2025-03-15T15:00:00Z\",\n    \"leagueName\": \"Premier League\",\n    \"fetchedAt\": \"2025-03-15T16:30:00Z\",\n    \"updatedAt\": \"2025-03-15T17:00:00Z\"\n  }\n]\n```\n\n### Match status values\n\n| Status | Meaning |\n|---|---|\n| `incomplete` | Not started yet |\n| `live` | Currently in progress |\n| `complete` | Final score available |"
+          },
+          "response": []
+        },
+        {
+          "name": "Get match by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "matches", "{{matchId}}"]
+            },
+            "description": "## Get match by ID\n\nReturns a single match by its internal database ID.\n\n### Path parameters\n\n| Parameter | Type | Description |\n|---|---|---|\n| `matchId` | Integer | Internal match ID (env variable `{{matchId}}`) |\n\n### Response `200 OK`\n\n```json\n{\n  \"id\": 42,\n  \"fsMatchId\": 123456,\n  \"homeTeam\": \"Arsenal\",\n  \"awayTeam\": \"Chelsea\",\n  \"homeGoals\": 2,\n  \"awayGoals\": 1,\n  \"status\": \"complete\",\n  \"kickoffUtc\": \"2025-03-15T15:00:00Z\",\n  \"leagueName\": \"Premier League\",\n  \"fetchedAt\": \"2025-03-15T16:30:00Z\",\n  \"updatedAt\": \"2025-03-15T17:00:00Z\"\n}\n```\n\n### Response `404 Not Found`\n\nReturned when no match exists with the given ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Teams",
+      "description": "Manage the list of teams you want to track.\n\nTracked teams are used by the alert system to send notifications when any of these teams have an upcoming match.",
+      "item": [
+        {
+          "name": "List tracked teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/tracked",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "teams", "tracked"]
+            },
+            "description": "## List tracked teams\n\nReturns all teams currently being tracked for match alerts.\n\n### Response `200 OK`\n\nReturns a JSON array of tracked team objects (may be empty).\n\n```json\n[\n  {\n    \"id\": 1,\n    \"teamName\": \"Arsenal\",\n    \"fsTeamId\": 9002,\n    \"createdAt\": \"2025-03-10T12:00:00Z\"\n  }\n]\n```\n\n### Fields\n\n| Field | Type | Description |\n|---|---|---|\n| `id` | Integer | Internal tracked-team ID |\n| `teamName` | String | Team display name |\n| `fsTeamId` | Long | FootyStats external team ID (resolved automatically) |\n| `createdAt` | ISO 8601 | Timestamp when tracking was enabled |"
+          },
+          "response": []
+        },
+        {
+          "name": "Track a team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.environment.set('teamId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teamName\": \"Arsenal\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/track",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "teams", "track"]
+            },
+            "description": "## Track a team\n\nAdd a team to the tracking list. The team name should match FootyStats naming conventions (e.g. `\"Arsenal\"`, `\"Manchester United\"`).\n\n### Request body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `teamName` | String | Yes | Name of the team to track |\n\n```json\n{\n  \"teamName\": \"Arsenal\"\n}\n```\n\n### Response `200 OK`\n\nReturns the newly created tracked team object.\n\n```json\n{\n  \"id\": 1,\n  \"teamName\": \"Arsenal\",\n  \"fsTeamId\": null,\n  \"createdAt\": \"2025-03-10T12:00:00Z\"\n}\n```\n\n> **Auto-save:** The test script saves `id` to the `teamId` environment variable so subsequent requests can reference it."
+          },
+          "response": []
+        },
+        {
+          "name": "Untrack a team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/track/{{teamId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "teams", "track", "{{teamId}}"]
+            },
+            "description": "## Untrack a team\n\nRemove a team from the tracking list. This does **not** delete associated alert subscriptions.\n\n### Path parameters\n\n| Parameter | Type | Description |\n|---|---|---|\n| `teamId` | Integer | Tracked team ID (env variable `{{teamId}}`) |\n\n### Response `204 No Content`\n\nTeam was successfully removed from the tracking list. No response body.\n\n### Response `404 Not Found`\n\nReturned when no tracked team exists with the given ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "description": "Subscribe to match-day notifications for tracked teams.\n\nSupported channels:\n- **TELEGRAM** — sends a message to the given Telegram chat ID\n- **EMAIL** — sends an email to the given address",
+      "item": [
+        {
+          "name": "List active subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts"]
+            },
+            "description": "## List active subscriptions\n\nReturns all alert subscriptions that are currently active (not cancelled).\n\n### Response `200 OK`\n\nReturns a JSON array of subscription objects (may be empty).\n\n```json\n[\n  {\n    \"id\": 1,\n    \"channelType\": \"TELEGRAM\",\n    \"destination\": \"123456789\",\n    \"team\": {\n      \"id\": 1,\n      \"teamName\": \"Arsenal\",\n      \"fsTeamId\": 9002,\n      \"createdAt\": \"2025-03-10T12:00:00Z\"\n    },\n    \"active\": true,\n    \"createdAt\": \"2025-03-10T12:05:00Z\"\n  }\n]\n```\n\n### Fields\n\n| Field | Type | Description |\n|---|---|---|\n| `id` | Integer | Subscription ID |\n| `channelType` | Enum | `TELEGRAM` or `EMAIL` |\n| `destination` | String | Telegram chat ID or email address |\n| `team` | Object | The tracked team this subscription is for |\n| `active` | Boolean | Always `true` in this response (filtered) |\n| `createdAt` | ISO 8601 | Timestamp when the subscription was created |"
+          },
+          "response": []
+        },
+        {
+          "name": "Subscribe to alerts (Telegram)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.environment.set('subscriptionId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teamId\": {{teamId}},\n  \"channelType\": \"TELEGRAM\",\n  \"destination\": \"123456789\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/subscribe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", "subscribe"]
+            },
+            "description": "## Subscribe to alerts (Telegram)\n\nCreate a new Telegram alert subscription for a tracked team. You will receive a Telegram message when the team has an upcoming match.\n\n### Request body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `teamId` | Integer | Yes | ID of the tracked team (use `{{teamId}}`) |\n| `channelType` | String | No | Notification channel — defaults to `\"TELEGRAM\"` |\n| `destination` | String | Yes | Telegram chat ID to receive notifications |\n\n```json\n{\n  \"teamId\": 1,\n  \"channelType\": \"TELEGRAM\",\n  \"destination\": \"123456789\"\n}\n```\n\n### Response `200 OK`\n\n```json\n{\n  \"id\": 1,\n  \"channelType\": \"TELEGRAM\",\n  \"destination\": \"123456789\",\n  \"team\": { \"id\": 1, \"teamName\": \"Arsenal\" },\n  \"active\": true,\n  \"createdAt\": \"2025-03-10T12:05:00Z\"\n}\n```\n\n### Response `400 Bad Request`\n\nReturned when `channelType` is not a valid enum value.\n\n### Response `404 Not Found`\n\nReturned when no tracked team exists with the given `teamId`.\n\n> **Auto-save:** The test script saves `id` to the `subscriptionId` environment variable."
+          },
+          "response": []
+        },
+        {
+          "name": "Subscribe to alerts (Email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.environment.set('subscriptionId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teamId\": {{teamId}},\n  \"channelType\": \"EMAIL\",\n  \"destination\": \"fan@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/subscribe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", "subscribe"]
+            },
+            "description": "## Subscribe to alerts (Email)\n\nCreate a new Email alert subscription for a tracked team. You will receive an email when the team has an upcoming match.\n\n### Request body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `teamId` | Integer | Yes | ID of the tracked team (use `{{teamId}}`) |\n| `channelType` | String | Yes | Must be `\"EMAIL\"` |\n| `destination` | String | Yes | Email address to receive notifications |\n\n```json\n{\n  \"teamId\": 1,\n  \"channelType\": \"EMAIL\",\n  \"destination\": \"fan@example.com\"\n}\n```\n\n### Response `200 OK`\n\n```json\n{\n  \"id\": 2,\n  \"channelType\": \"EMAIL\",\n  \"destination\": \"fan@example.com\",\n  \"team\": { \"id\": 1, \"teamName\": \"Arsenal\" },\n  \"active\": true,\n  \"createdAt\": \"2025-03-10T12:10:00Z\"\n}\n```\n\n### Response `400 Bad Request`\n\nReturned when `channelType` is not a valid enum value.\n\n### Response `404 Not Found`\n\nReturned when no tracked team exists with the given `teamId`.\n\n> **Auto-save:** The test script saves `id` to the `subscriptionId` environment variable."
+          },
+          "response": []
+        },
+        {
+          "name": "Unsubscribe from alerts",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/{{subscriptionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", "{{subscriptionId}}"]
+            },
+            "description": "## Unsubscribe from alerts\n\nDelete an alert subscription by its ID. The subscription is permanently removed.\n\n### Path parameters\n\n| Parameter | Type | Description |\n|---|---|---|\n| `subscriptionId` | Integer | Subscription ID (env variable `{{subscriptionId}}`) |\n\n### Response `204 No Content`\n\nSubscription was successfully deleted. No response body.\n\n### Response `404 Not Found`\n\nReturned when no subscription exists with the given ID."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

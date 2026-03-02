@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>FootyStats Tracker — Alert Preferences</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        nav { margin-bottom: 2rem; }
+        nav a { margin-right: 1rem; text-decoration: none; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+        th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #ddd; }
+        form { margin-top: 1rem; }
+        input, select { padding: 0.4rem; margin-right: 0.5rem; }
+        button { padding: 0.4rem 1rem; cursor: pointer; }
+        .btn-delete { background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/track">Track Teams</a>
+        <a href="/alerts">Alerts</a>
+    </nav>
+
+    <h1>Alert Subscriptions</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Channel</th>
+                <th>Destination</th>
+                <th>Team</th>
+                <th>Look Ahead</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="sub : ${subscriptions}">
+                <td th:text="${sub.channelType}">TELEGRAM</td>
+                <td th:text="${sub.destination}">123456</td>
+                <td th:text="${sub.team.teamName}">Team Name</td>
+                <td th:text="${sub.lookAheadDays == 0 ? 'Today only' : sub.lookAheadDays + ' days ahead'}">Today only</td>
+                <td>
+                    <button class="btn-delete" th:data-id="${sub.id}"
+                            onclick="deleteSub(this.dataset.id)">Remove</button>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(subscriptions)}">
+                <td colspan="5">No alert subscriptions yet.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Subscribe to Alerts</h2>
+    <form id="subscribeForm" th:if="${!#lists.isEmpty(teams)}">
+        <select id="teamId">
+            <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.teamName}">Team</option>
+        </select>
+        <select id="channelType" onchange="updatePlaceholder()">
+            <option value="TELEGRAM">Telegram</option>
+            <option value="EMAIL">Email</option>
+        </select>
+        <input type="text" id="destination" placeholder="Telegram chat ID" required>
+        <select id="lookAheadDays">
+            <option value="0">Today only</option>
+            <option value="1">1 day ahead</option>
+            <option value="2">2 days ahead</option>
+            <option value="3">3 days ahead</option>
+            <option value="4">4 days ahead</option>
+            <option value="5">5 days ahead</option>
+            <option value="6">6 days ahead</option>
+            <option value="7">7 days ahead</option>
+        </select>
+        <button type="submit">Subscribe</button>
+    </form>
+    <p th:if="${#lists.isEmpty(teams)}">
+        <a href="/track">Track a team first</a> to set up alerts.
+    </p>
+
+    <script>
+        function updatePlaceholder() {
+            const channel = document.getElementById('channelType').value;
+            const dest = document.getElementById('destination');
+            if (channel === 'TELEGRAM') {
+                dest.placeholder = 'Telegram chat ID';
+                dest.type = 'text';
+            } else if (channel === 'EMAIL') {
+                dest.placeholder = 'your@email.com';
+                dest.type = 'email';
+            }
+        }
+
+        document.getElementById('subscribeForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamId = parseInt(document.getElementById('teamId').value);
+            const channelType = document.getElementById('channelType').value;
+            const destination = document.getElementById('destination').value;
+            const lookAheadDays = parseInt(document.getElementById('lookAheadDays').value);
+            await fetch('/api/alerts/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ teamId, channelType, destination, lookAheadDays })
+            });
+            location.reload();
+        });
+
+        async function deleteSub(id) {
+            await fetch('/api/alerts/' + id, { method: 'DELETE' });
+            location.reload();
+        }
+    </script>
+</body>
+</html>

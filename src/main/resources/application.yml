@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: footystats-tracker
+
+  # Heroku sets DATABASE_URL as postgres:// — Spring needs jdbc:postgresql://
+  # JDBC_DATABASE_URL is auto-provided by Heroku in JDBC format
+  datasource:
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5433/footystats_tracker}
+    username: ${DATABASE_USERNAME:tracker}
+    password: ${DATABASE_PASSWORD:tracker}
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+
+  # Cache — Redis enabled by default (Heroku Key-Value Store + docker-compose both provide it)
+  cache:
+    type: ${CACHE_TYPE:redis}
+
+  # Redis — used when CACHE_TYPE=redis (default)
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6380}
+
+  thymeleaf:
+    cache: true
+
+# Message broker — "kafka" (default) or "rabbit"
+broker:
+  type: ${BROKER_TYPE:kafka}
+  kafka:
+    # KAFKA_URL is auto-set by Heroku (kafka+ssl://host:port,...); empty for local dev (defaults to localhost:9092)
+    url: ${KAFKA_URL:}
+    # KAFKA_PREFIX is auto-set by Heroku for multi-tenant Kafka; must prefix topics AND consumer group IDs
+    topic-prefix: ${KAFKA_PREFIX:}
+    group-id: ${KAFKA_PREFIX:}footystats-tracker
+    ssl:
+      trusted-cert: ${KAFKA_TRUSTED_CERT:}
+      client-cert: ${KAFKA_CLIENT_CERT:}
+      client-key: ${KAFKA_CLIENT_CERT_KEY:}
+
+# FootyStats API
+footystats:
+  api-key: ${FOOTYSTATS_API_KEY:}
+  base-url: https://api.football-data-api.com
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+# OpenAPI / Swagger
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+# Telegram Bot
+telegram:
+  bot-token: ${TELEGRAM_BOT_TOKEN:}
+
+server:
+  port: ${PORT:8080}
